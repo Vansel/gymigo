@@ -1,0 +1,62 @@
+name: Build Gymigo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests with MongoDB
+    runs-on: ubuntu-24.04
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017/tcp
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+          --health-start-period 10s
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --require-hashes -r backend/requirements.txt
+          python -m pip install pytest httpx
+      - name: Run backend tests
+        env:
+          PYTHONPATH: backend
+          GYMIGO_TEST_MONGO_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports['27017'] }}
+        run: python -m pytest -q backend/tests
+
+  docker-image:
+    name: Build Docker image
+    runs-on: ubuntu-24.04
+    needs: backend-tests
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build Gymigo
+        run: docker build --tag gymigo:latest --tag "gymigo:${GITHUB_SHA}" .
+      - name: Export image
+        if: github.event_name != 'pull_request'
+        run: docker save --output "${RUNNER_TEMP}/gymigo.tar" gymigo:latest "gymigo:${GITHUB_SHA}"
+      - name: Upload image archive
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gymigo-docker-image
+          path: ${{ runner.temp }}/gymigo.tar
+          if-no-files-found: error
