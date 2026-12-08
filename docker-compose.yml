@@ -1,0 +1,39 @@
+services:
+  gymigo:
+    build: .
+    restart: unless-stopped
+    environment:
+      GYMIGO_USERNAME: ${GYMIGO_USERNAME:?Set GYMIGO_USERNAME}
+      GYMIGO_PASSWORD: ${GYMIGO_PASSWORD:?Set GYMIGO_PASSWORD}
+      GYMIGO_SESSION_SECRET: ${GYMIGO_SESSION_SECRET:?Set GYMIGO_SESSION_SECRET}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017}
+      MONGODB_DB: ${MONGODB_DB:-gymigo}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    ports:
+      - "${GYMIGO_BIND:-127.0.0.1}:${GYMIGO_PORT:-3000}:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - web
+      - data
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+networks:
+  web:
+  data:
+    internal: true
+volumes:
+  mongo-data:

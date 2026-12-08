@@ -1,0 +1,5 @@
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+pymongo>=4.10,<5
+pywebpush>=2,<3
+tzdata
