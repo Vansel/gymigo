@@ -136,12 +136,21 @@ class WorkoutChange(Workout):
     version: int = Field(ge=1)
 
 
+ReminderTime = Annotated[str, Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
+
+
 class Settings(Model):
     goal: int = Field(default=3, ge=1, le=14)
     days: list[int] = Field(default_factory=list, max_length=7)
-    reminder_time: str = Field(default="08:00", pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    reminder_time: ReminderTime = "08:00"
+    recovery_time: ReminderTime = "19:00"
     timezone: str = Field(default="Europe/Warsaw", max_length=80)
     reminders: bool = False
+    rest_notifications: bool = False
+    completion_notifications: bool = False
+    recovery_notifications: bool = False
+    achievement_notifications: bool = False
+    level_notifications: bool = False
     partner_notifications: bool = False
     share_goal: bool = False
     share_templates: bool = False

@@ -180,3 +180,93 @@ def test_notification_claim_is_deduplicated(live, monkeypatch):
     send_due(db, FIXED + timedelta(minutes=25))
     assert len(sent) == 1
     assert db.notification_events.count_documents({}) == 1
+
+
+def test_new_notification_preferences_are_optional_and_backward_compatible(live):
+    user = login(live)
+    db = live.app.state.db
+    db.user_settings.update_one({"_id": "aleksandra"}, {"$unset": {
+        "completion_notifications": "", "recovery_time": "",
+    }})
+    settings = live.get("/api/settings", headers=user).json()
+    assert settings["completion_notifications"] is False
+    assert settings["recovery_time"] == "19:00"
+    response = live.put("/api/settings", headers=user, json={
+        "rest_notifications": True, "completion_notifications": True, "recovery_time": "17:45",
+    })
+    assert response.status_code == 200
+    updated = response.json()
+    assert updated["rest_notifications"] and updated["completion_notifications"]
+    assert updated["level_notifications"] is False
+    assert updated["recovery_time"] == "17:45"
+    assert "notification_since" not in updated
+    legacy = live.put("/api/settings", headers=user, json={"reminders": True}).json()
+    assert legacy["recovery_time"] == "17:45"
+    assert legacy["completion_notifications"] is True
+
+
+def test_rest_and_recovery_only_fire_for_the_right_schedule(live, monkeypatch):
+    import gymigo.push as push
+
+    for key in ("PUBLIC_KEY", "PRIVATE_KEY", "SUBJECT"):
+        monkeypatch.setenv("VAPID_" + key, "test")
+    db = live.app.state.db
+    db.user_settings.update_one({"_id": "aleksandra"}, {"$set": {
+        "rest_notifications": True, "recovery_notifications": True,
+        "recovery_time": "08:00", "days": [0, 2, 4],
+    }})
+    db.push_subscriptions.insert_one({"_id": "test-sub", "owner": "aleksandra", "endpoint": "https://fcm.googleapis.com/fcm/send/testing", "keys": {}})
+    sent = []
+    monkeypatch.setattr(push, "webpush", lambda **message: sent.append(message))
+    timer = workout(FIXED - timedelta(minutes=5)) | {
+        "owner": "aleksandra", "status": "in_progress", "rest_until": FIXED.isoformat(),
+    }
+    db.workouts.insert_one(timer)
+    send_due(db, FIXED - timedelta(seconds=1))
+    assert not sent
+    send_due(db, FIXED)
+    send_due(db, FIXED + timedelta(seconds=10))
+    assert [message["ttl"] for message in sent] == [60]
+    assert "Koniec odpoczynku" in sent[0]["data"]
+    db.workouts.delete_one({"_id": timer["_id"]})
+    send_due(db, FIXED)
+    send_due(db, FIXED + timedelta(minutes=1))
+    assert len(sent) == 2
+    assert "Dzień regeneracji" in sent[1]["data"]
+    tomorrow = FIXED + timedelta(days=1)
+    send_due(db, tomorrow)
+    assert len(sent) == 2
+
+
+def test_completion_achievement_and_level_notifications_are_independent(live, monkeypatch):
+    import gymigo.push as push
+
+    monkeypatch.setattr(push, "webpush_key", lambda: "test")
+    db = live.app.state.db
+    db.user_settings.update_one({"_id": "aleksandra"}, {"$set": {
+        "goal": 1, "goal_history": [], "completion_notifications": True,
+        "achievement_notifications": True, "level_notifications": True,
+        "notification_since": {"completion_notifications": FIXED.isoformat()},
+    }})
+    earlier = workout(FIXED - timedelta(days=1)) | {"owner": "rafal", "name": "Partner"}
+    recent = workout(FIXED - timedelta(minutes=11)) | {"owner": "aleksandra", "name": "Plan A"}
+    db.workouts.insert_many([recent, earlier])
+    sent = []
+
+    def sender(_db, owner, event, title, body, _current):
+        sent.append((owner, event, title, body))
+
+    send_due(db, FIXED, sender=sender)
+    assert sent == [
+        ("aleksandra", "achievement:first", "Nowe osiągnięcie", "First Squeak"),
+        ("aleksandra", "level:2", "Gymigo awansował!", "Poziom 2 · Rookie Rat"),
+    ]
+    db.user_settings.update_one({"_id": "aleksandra"}, {"$set": {
+        "achievement_notifications": False, "level_notifications": False,
+        "notification_since": {"completion_notifications": (FIXED - timedelta(minutes=2)).isoformat()},
+    }})
+    sent.clear()
+    send_due(db, FIXED, sender=sender)
+    assert sent == [
+        ("aleksandra", f"completed:{recent['_id']}", "Trening zakończony", "Gymigo świętuje: Plan A zaliczony!"),
+    ]

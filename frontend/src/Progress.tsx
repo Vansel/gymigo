@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, CalendarDays, Clock3, Dumbbell, Flame, Trophy } from "lucide-react";
 import { dateLabel, duration, formatValues, number } from "./format";
 import type { Data, TrendPoint } from "./types";
@@ -13,8 +13,12 @@ const metrics = {
   weight: "Ciężar (kg)", reps: "Powtórzenia", seconds: "Czas (s)", meters: "Dystans (m)", volume: "Objętość (kg)",
 };
 
-export default function Progress({ data }: { data: Data }) {
+export default function Progress({ data, focusEvolution }: { data: Data; focusEvolution: boolean }) {
   const { stats } = data;
+  const evolution = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusEvolution) evolution.current?.focus();
+  }, [focusEvolution]);
   const [selected, select] = useState("");
   const [metric, setMetric] = useState<keyof typeof metrics | "">("");
   const current = stats.trends.find(item => item.exercise_id + item.measure === selected) ?? stats.trends[0];
@@ -48,11 +52,11 @@ export default function Progress({ data }: { data: Data }) {
         <li className="list-row" key={name}><span className="tile-icon mint"><Activity size={17} /></span><strong>{name}</strong><span>{count}</span></li>)}</ul> :
         <Empty title="Brak danych o grupach mięśniowych" />}</Panel>
     </div>
-    <Panel title="Ewolucja Gymigo"><div className="ranks">{ranks.map(([rank, xp], index) =>
+    <div ref={evolution} tabIndex={-1}><Panel title="Ewolucja Gymigo"><div className="ranks">{ranks.map(([rank, xp], index) =>
       <div key={rank} className={index + 1 === stats.level ? "rank-tile current" : "rank-tile"}>
         <Mascot level={index + 1} state={xp <= stats.xp ? "ready" : "work"} />
         <strong>{rank}</strong><small>{number.format(xp)} XP{xp > stats.xp ? " · Zablokowany" : ""}</small>
-      </div>)}</div></Panel>
+      </div>)}</div></Panel></div>
     <Panel title="Osiągnięcia"><div className="badges">{stats.badges.map(badge => <div key={badge.id} className={badge.unlocked ? "badge earned" : "badge"}>
       <span>{badge.emoji}</span><strong>{badge.name}</strong><small>{badge.description}</small><small>{badge.unlocked ? "Odblokowane" : "Zablokowane"}</small>
     </div>)}</div></Panel>

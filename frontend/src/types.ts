@@ -32,7 +32,9 @@ export interface Workout {
 }
 export interface Settings {
   id: string; goal: number; days: number[]; reminder_time: string; timezone: string;
-  reminders: boolean; partner_notifications: boolean; share_goal: boolean; share_templates: boolean;
+  reminders: boolean; recovery_time: string; rest_notifications: boolean; completion_notifications: boolean;
+  recovery_notifications: boolean; achievement_notifications: boolean; level_notifications: boolean;
+  partner_notifications: boolean; share_goal: boolean; share_templates: boolean;
   pause_from: string | null; pause_until: string | null; mascot: Accessory; owned_mascot: Accessory[];
 }
 export interface RecordEntry { exercise_id: string; name: string; measure: Measure; result: Values; date: string }

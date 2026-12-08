@@ -15,6 +15,8 @@ Port aplikacji domyślnie jest dostępny na hoście pod `127.0.0.1:3000`. W Ngin
 
 Wygeneruj parę kluczy standardowym narzędziem Web Push, np. `npx --yes web-push generate-vapid-keys`. Ustaw `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` i `VAPID_SUBJECT` (np. `mailto:admin@example.org`) oraz zrestartuj aplikację. W profilu włącz przypomnienia, zapisz ustawienia i włącz subskrypcję na urządzeniu. PWA i Web Push wymagają obsługiwanej przeglądarki oraz HTTPS lub lokalnego środowiska deweloperskiego.
 
+W **Profil → Powiadomienia** możesz osobno włączyć przypomnienia o zaplanowanym treningu, końcu odpoczynku między seriami, ukończeniu treningu, dniu regeneracji, nowych osiągnięciach, awansach Gymigo i aktywności partnera. Przypomnienia o treningu i regeneracji mają osobne godziny. Gymigo przypomina o regeneracji w dni bez zaplanowanego treningu, podczas aktywnej przerwy albo po realizacji tygodniowego celu, jeśli tego dnia jeszcze nie trenowano. Powiadomienie z timera między seriami wymaga synchronizacji aktywnego treningu z serwerem.
+
 Po pierwszej wizycie online wersja produkcyjna zapisuje pliki interfejsu w pamięci PWA. Na zalogowanym urządzeniu można kontynuować rozpoczęty trening bez sieci. Po odzyskaniu połączenia Gymigo synchronizuje jedną lokalną wersję treningu. W razie konfliktu pokazuje opcję wczytania wersji z serwera albo zachowania lokalnych zmian. Dopóki zapis nie zostanie potwierdzony, pozostaw dane witryny w przeglądarce.
 
 ## Lokalny development

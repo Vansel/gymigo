@@ -10,9 +10,9 @@ from fastapi.responses import Response
 from pymongo import ReturnDocument
 
 from .database import PROFILES, public
-from .domain import ACCESSORIES, now, parse, statistics, week_start
+from .domain import ACCESSORIES, default_settings, now, parse, statistics, week_start
 from .models import Exercise, Login, Parameters, PinChange, Reaction, Settings, Subscription, Template, dump
-from .push import valid_endpoint, webpush_key
+from .push import PROGRESS_NOTIFICATIONS, valid_endpoint, webpush_key
 from .security import current_profile, hash_pin, make_token, pin_matches
 from .workouts import find, user_history
 
@@ -148,10 +148,18 @@ def copy_template(key: UUID, request: Request, owner: str = PROFILE):
     return public(data)
 
 
+def settings_view(settings):
+    return {
+        **default_settings(),
+        **public(settings, "goal_history", "pauses", "revision", "notification_since"),
+        "owned_mascot": settings.get("owned_mascot", []),
+    }
+
+
 @router.get("/settings")
 def get_settings(request: Request, owner: str = PROFILE):
     settings = find(request.app.state.db.user_settings, owner)
-    return {**public(settings, "goal_history", "pauses", "revision"), "owned_mascot": settings.get("owned_mascot", [])}
+    return settings_view(settings)
 
 
 @router.put("/settings")
@@ -160,6 +168,15 @@ def set_settings(body: Settings, request: Request, owner: str = PROFILE):
     old = find(db.user_settings, owner)
     current = now()
     data = dump(body)
+    new_preferences = ("rest_notifications", "recovery_notifications", "recovery_time", *PROGRESS_NOTIFICATIONS)
+    for key in new_preferences:
+        if key not in body.model_fields_set and key in old:
+            data[key] = old[key]
+    since = dict(old.get("notification_since", {}))
+    for key in PROGRESS_NOTIFICATIONS:
+        if data[key] and not old.get(key):
+            since[key] = current.isoformat()
+    data["notification_since"] = since
     owned = old.get("owned_mascot", [])
     if body.mascot and body.mascot not in owned:
         coins = statistics(user_history(db, owner), old)["coins"]
@@ -180,7 +197,7 @@ def set_settings(body: Settings, request: Request, owner: str = PROFILE):
                                                   {"$set": data, "$inc": {"revision": 1}}, return_document=ReturnDocument.AFTER)
     if not result:
         raise HTTPException(409, "Odśwież ustawienia przed zapisem")
-    return {**public(result, "goal_history", "pauses", "revision"), "owned_mascot": result.get("owned_mascot", [])}
+    return settings_view(result)
 
 
 @router.get("/stats")

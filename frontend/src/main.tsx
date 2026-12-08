@@ -94,6 +94,7 @@ function Workspace({ session, theme, toggleTheme, logout, replaceToken }: {
   const cacheKey = "data:" + profile.id;
   const [data, setData] = useState<Data | null>(() => read(cacheKey, null));
   const [view, setView] = useState<View>("home");
+  const [focusEvolution, setFocusEvolution] = useState(false);
   const [tab, setTab] = useState<ProfileTab>("settings");
   const [editing, setEditing] = useState("");
   const [summary, setSummary] = useState("");
@@ -144,7 +145,7 @@ function Workspace({ session, theme, toggleTheme, logout, replaceToken }: {
   const sync = useWorkoutSync(profile.id, api.save, onSaved);
 
   function go(next: View) {
-    setView(next); setEditing(""); setSummary(""); setManual(null); setError("");
+    setView(next); setFocusEvolution(false); setEditing(""); setSummary(""); setManual(null); setError("");
     window.scrollTo(0, 0);
   }
   function open(id: string) { go("workout"); setEditing(id); }
@@ -213,7 +214,7 @@ function Workspace({ session, theme, toggleTheme, logout, replaceToken }: {
         <span className="topbar-title">Mój dziennik</span>
         <div className="inline topbar-actions">
           <button className="icon-button theme-toggle" aria-label="Zmień motyw" onClick={toggleTheme}>{theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}</button>
-          <button className="button account-button" aria-label="Zmień profil" onClick={logout}><Avatar name={profile.name} small /><span>Zmień profil</span><LogOut size={16} /></button>
+          <button className="button account-button" aria-label="Zmień profil" onClick={logout}><span>Zmień profil</span><LogOut size={16} /></button>
         </div></header>
       <main className="main-content">
         {error && <div className="notice" role="alert"><WifiOff size={17} />{error}</div>}
@@ -263,7 +264,8 @@ function Workspace({ session, theme, toggleTheme, logout, replaceToken }: {
                 }, "Usunięto trening.");
               }}
               template={() => execute(() => api.request(`/workouts/${completed.id}/template`, "POST"), "Utworzono szablon.")} /> :
-              view === "home" ? <Dashboard data={enriched} profile={profile} active={active} go={go} open={open} summary={showSummary} /> :
+              view === "home" ? <Dashboard data={enriched} active={active} go={go} open={open} summary={showSummary}
+                openEvolution={() => { go("progress"); setFocusEvolution(true); }} /> :
                 view === "workout" ? <WorkoutStart data={enriched} active={active} begin={begin} resume={() => active && open(active.id)} manage={manageTemplates} /> :
                   view === "history" ? <History data={enriched} open={showSummary} download={kind => execute(() => api.download(kind), undefined, false)}
                     manual={() => {
@@ -271,7 +273,7 @@ function Workspace({ session, theme, toggleTheme, logout, replaceToken }: {
                       setManual({ id: newId(), template_id: null, version: 1, name: "Trening", started_at: stamp, ended_at: stamp,
                         status: "completed", mood: null, notes: "", rest_until: null, exercises: [] });
                     }} /> :
-                    view === "progress" ? <Progress data={enriched} /> :
+                    view === "progress" ? <Progress data={enriched} focusEvolution={focusEvolution} /> :
                       <ProfileView data={enriched} profile={profile} tab={tab} setTab={setTab} request={api.request} execute={execute} replaceToken={replaceToken} />}
       </main>
     </div>

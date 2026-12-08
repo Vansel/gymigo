@@ -49,12 +49,27 @@ function Preferences({ data, request, execute, replaceToken }: { data: Data; req
       </Panel>
       <Panel title="Powiadomienia">
         <div className="stack">
-          <label className="check-label"><input type="checkbox" checked={values.reminders} onChange={event => set("reminders", event.target.checked)} /> Przypominaj mi o treningach</label>
-          <label className="check-label"><input type="checkbox" checked={values.partner_notifications} onChange={event => set("partner_notifications", event.target.checked)} /> Powiadamiaj o osiągnięciach drugiej osoby</label>
-          <div className="form-grid"><label>Godzina przypomnienia<input type="time" value={values.reminder_time} required onChange={event => set("reminder_time", event.target.value)} /></label></div>
-          <div><p>Dni treningowe</p><div className="chips">{dayNames.map((day, index) => <button type="button" className={values.days.includes(index) ? "chip selected" : "chip"}
-            key={day} aria-pressed={values.days.includes(index)} onClick={() => set("days", values.days.includes(index) ? values.days.filter(item => item !== index) : [...values.days, index])}>{day}</button>)}</div>
-            <small>Bez wybranych dni Gymigo przypomina codziennie, aż osiągniesz tygodniowy cel.</small></div>
+          <div className="notification-group stack">
+            <label className="check-label"><input type="checkbox" checked={values.reminders} onChange={event => set("reminders", event.target.checked)} /> Przypominaj mi o treningach</label>
+            <label className="notification-time">Godzina przypomnienia<input type="time" value={values.reminder_time} required onChange={event => set("reminder_time", event.target.value)} /></label>
+            <div><p>Dni treningowe</p><div className="chips">{dayNames.map((day, index) => <button type="button" className={values.days.includes(index) ? "chip selected" : "chip"}
+              key={day} aria-pressed={values.days.includes(index)} onClick={() => set("days", values.days.includes(index) ? values.days.filter(item => item !== index) : [...values.days, index])}>{day}</button>)}</div>
+              <small>Bez wybranych dni Gymigo przypomina codziennie, aż osiągniesz tygodniowy cel.</small></div>
+          </div>
+          <div className="notification-group stack">
+            <label className="check-label"><input type="checkbox" checked={values.rest_notifications ?? false} onChange={event => set("rest_notifications", event.target.checked)} /> Powiadamiaj, gdy skończy się odpoczynek między seriami</label>
+            <label className="check-label"><input type="checkbox" checked={values.completion_notifications ?? false} onChange={event => set("completion_notifications", event.target.checked)} /> Powiadamiaj po zakończeniu treningu</label>
+          </div>
+          <div className="notification-group stack">
+            <label className="check-label"><input type="checkbox" checked={values.recovery_notifications ?? false} onChange={event => set("recovery_notifications", event.target.checked)} /> Przypominaj o regeneracji</label>
+            <label className="notification-time">Godzina przypomnienia o regeneracji<input type="time" value={values.recovery_time ?? "19:00"} required onChange={event => set("recovery_time", event.target.value)} /></label>
+            <small>W dni bez zaplanowanego treningu, podczas przerwy lub po osiągnięciu tygodniowego celu.</small>
+          </div>
+          <div className="notification-group stack">
+            <label className="check-label"><input type="checkbox" checked={values.achievement_notifications ?? false} onChange={event => set("achievement_notifications", event.target.checked)} /> Powiadamiaj o nowych osiągnięciach</label>
+            <label className="check-label"><input type="checkbox" checked={values.level_notifications ?? false} onChange={event => set("level_notifications", event.target.checked)} /> Powiadamiaj o awansach Gymigo</label>
+            <label className="check-label"><input type="checkbox" checked={values.partner_notifications} onChange={event => set("partner_notifications", event.target.checked)} /> Powiadamiaj o osiągnięciach drugiej osoby</label>
+          </div>
           <div className="chips"><button type="button" className="button secondary" onClick={() => execute(() => push(request, true), "Włączono powiadomienia na tym urządzeniu.")}><Bell size={17} /> Włącz na tym urządzeniu</button>
             <button type="button" className="text-button" onClick={() => execute(() => push(request, false), "Wyłączono powiadomienia na tym urządzeniu.")}>Wyłącz na tym urządzeniu</button></div>
         </div>

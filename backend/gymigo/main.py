@@ -22,7 +22,7 @@ async def notifier(app):
             await asyncio.to_thread(send_due, app.state.db)
         except Exception as error:
             logger.warning("Błąd harmonogramu powiadomień (%s)", type(error).__name__)
-        await asyncio.sleep(45)
+        await asyncio.sleep(10)
 
 
 @asynccontextmanager
